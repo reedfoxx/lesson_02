@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Осінній кросворд</title>
+<style>
+  :root{
+    --bg: linear-gradient(180deg,#fff7e6 0%, #fff1da 100%);
+    --card:#ffffff;
+    --accent:#ff7b00;
+    --accent-dark:#cc5e00;
+    --good:#2b9d36;
+    --bad:#e03c28;
+    --tile:#fff4e6;
+  }
+  body{
+    margin:0;
+    font-family: "Segoe UI", Arial;
+    background:var(--bg);
+    padding:18px;
+    color:#222;
+  }
+  h1{text-align:center;color:var(--accent);margin:0 0 12px;font-size:30px}
+  .task{max-width:800px;margin:0 auto}
+  .qa-block{
+    background:var(--card);
+    padding:14px;
+    margin-bottom:14px;
+    border-radius:14px;
+    box-shadow:0 8px 26px rgba(0,0,0,0.07);
+    position:relative;
+  }
+  .q{
+    font-weight:700;
+    font-size:16px;
+    margin-bottom:8px;
+    color:#444;
+  }
+  .icon{
+    position:absolute;
+    top:14px;
+    right:14px;
+    font-size:22px;
+  }
+  .cells{
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+  .cell{
+    width:44px;height:44px;
+    background:var(--tile);
+    border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    border:2px solid rgba(0,0,0,0.05);
+  }
+  .cell input{
+    width:100%;height:100%;
+    background:transparent;
+    border:0;
+    text-align:center;
+    font-size:20px;
+    font-weight:800;
+    text-transform:lowercase;
+    outline:none;
+  }
+  .controls{
+    margin:18px auto;
+    display:flex;
+    justify-content:center;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  button{
+    padding:10px 16px;
+    border-radius:10px;
+    border:0;
+    background:var(--accent);
+    color:#fff;
+    font-weight:800;
+    cursor:pointer;
+  }
+  button.ghost{
+    background:#fff;
+    color:var(--accent-dark);
+    border:2px solid rgba(255,123,0,0.3);
+  }
+  .status{text-align:center;font-weight:800;margin-top:10px}
+  .good{color:var(--good)}
+  .bad{color:var(--bad)}
+</style>
+</head>
+<body>
+
+<h1>Осінній кросворд</h1>
+
+<div class="task" id="task"></div>
+
+<div class="controls">
+  <button id="checkBtn">Перевірити</button>
+  <button id="resetBtn" class="ghost">Скинути</button>
+</div>
+<div id="status" class="status"></div>
+
+<script>
+const PUZZLE = [
+  {q:"Пора року, коли з дерев падає листя.", a:"осінь"},
+  {q:"Падає з дерев й красиво кружляє.", a:"листя"},
+  {q:"Жовтий круглий овоч на городі.", a:"гарбуз"},
+  {q:"Маленький плід дуба.", a:"жолудь"},
+  {q:"Червоний або зелений плід із саду.", a:"яблуко"},
+  {q:"Найменші частинки дощу.", a:"крапля"},
+  {q:"Те, що восени зриває листя з дерева.", a:"вітер"},
+  {q:"Птахи які відлітають в теплі краї.", a:"перелітні"},
+  {q:"Тепла річ, яку одягають на шию.", a:"шарф"},
+  {q:"Маленькі друзі ховаються у лісі, їх шукають грибники.", a:"гриби"},
+  {q:"Те, що ще гріє восени, але вже слабше.", a:"сонце"},
+  {q:"Біле сріблясте на траві вранці.", a:"роса"},
+  {q:"Різнокольоровий міст після дощу.", a:"веселка"},
+  {q:"Напій, який зігріває у холод.", a:"чай"},
+  {q:"Те, що збирають у полі восени, а потім весь рік роблять хліб.", a:"зерно"},
+  {q:"Те, що надягають на ноги щоб побігати по калюжам.", a:"чоботи"},
+  {q:"Маленький звірок, що має багато голочок.", a:"їжак"},
+  {q:"Те, що шумить і стукає об дах восени.", a:"дощ"},
+  {q:"Місце, де багато дерев і листя.", a:"ліс"}
+];
+
+PUZZLE.forEach(p=>p.a=p.a.toUpperCase());
+
+const task = document.getElementById("task");
+
+// Рендер
+PUZZLE.forEach((item, idx) => {
+  const block = document.createElement("div");
+  block.className = "qa-block";
+  block.dataset.id = idx;
+
+  const q = document.createElement("div");
+  q.className = "q";
+  q.textContent = `${idx+1}. ${item.q}`;
+  block.appendChild(q);
+
+  const icon = document.createElement("div");
+  icon.className = "icon";
+  icon.textContent = "";
+  block.appendChild(icon);
+
+  const cells = document.createElement("div");
+  cells.className = "cells";
+
+  for(let i=0;i<item.a.length;i++){
+    const cell = document.createElement("div");
+    cell.className = "cell";
+
+    const input = document.createElement("input");
+    input.maxLength = 1;
+    input.dataset.word = idx;
+    input.dataset.pos = i;
+
+    input.addEventListener("input", onInput);
+    input.addEventListener("keydown", onKey);
+
+    cell.appendChild(input);
+    cells.appendChild(cell);
+  }
+
+  block.appendChild(cells);
+  task.appendChild(block);
+});
+
+function onInput(e){
+  let v = e.target.value.toUpperCase().slice(0,1);
+  e.target.value = v;
+  const w = e.target.dataset.word;
+  const p = +e.target.dataset.pos;
+  const next = document.querySelector(`input[data-word="${w}"][data-pos="${p+1}"]`);
+  if(next && v) next.focus();
+}
+
+function onKey(e){
+  const w = e.target.dataset.word;
+  const p = +e.target.dataset.pos;
+  if(e.key==="Backspace"){
+    if(e.target.value===""){
+      const prev = document.querySelector(`input[data-word="${w}"][data-pos="${p-1}"]`);
+      if(prev){prev.focus();}
+    }
+  }
+}
+
+// Перевірити
+document.getElementById("checkBtn").onclick = ()=>{
+  let good = 0;
+
+  PUZZLE.forEach((p,idx)=>{
+    const block = document.querySelector(`.qa-block[data-id="${idx}"]`);
+    const icon = block.querySelector(".icon");
+
+    const inputs = [...document.querySelectorAll(`input[data-word="${idx}"]`)];
+    const word = inputs.map(i=>i.value).join("");
+
+    if(word===p.a){
+      good++;
+      icon.textContent = "✅";
+      icon.style.color = "var(--good)";
+      inputs.forEach(i=>i.parentElement.style.borderColor="rgba(43,157,54,0.3)");
+    }else{
+      icon.textContent = "❌";
+      icon.style.color = "var(--bad)";
+      inputs.forEach(i=>i.parentElement.style.borderColor="rgba(224,60,40,0.3)");
+    }
+  });
+
+  const st=document.getElementById("status");
+  st.textContent = `Відгадано ${good} з ${PUZZLE.length}`;
+  st.className = "status " + (good===PUZZLE.length?"good":"bad");
+};
+
+
+
+// Скинути
+document.getElementById("resetBtn").onclick = ()=>{
+  document.querySelectorAll(".icon").forEach(i=>i.textContent="");
+  document.querySelectorAll("input").forEach(i=>{
+    i.value="";
+    i.parentElement.style.borderColor="rgba(0,0,0,0.05)";
+  });
+  document.getElementById("status").textContent="";
+};
+</script>
+
+<a> <p style="text-align: center;"> Посилання на сторінки: <a href="https://t.me/movoznayko">🔗Канал в телеграмі</a> | <a href="https://reedfoxx.github.io/Natural_01/">Осінь</a> | <a href="https://reedfoxx.github.io/main/">Головна</p></a></a>
+
+</body>
+</html>
